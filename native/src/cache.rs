@@ -127,10 +127,12 @@ impl Refresher {
             let label = acc["label"].as_str().filter(|l| !l.is_empty()).map(str::to_string).unwrap_or(org[..8].into());
             let mut entry = json!({"label": label, "profiles": profiles});
             let mut data = None;
+            let mut good_cookie = None;
             for (source, cookie) in sources {
                 match self.api.usage(cookie, org) {
                     Ok(d) => {
                         data = Some(d);
+                        good_cookie = Some(cookie);
                         break;
                     }
                     Err(e) => {
@@ -149,6 +151,17 @@ impl Refresher {
                     entry[k] = previous[org][k].clone();
                 }
             }
+            entry["billing"] = previous[org]["billing"].clone();
+            if let Some(cookie) = good_cookie.filter(|_| billing_stale(&entry["billing"])) {
+                if let Ok(d) = self.api.subscription(cookie, org) {
+                    entry["billing"] = json!({
+                        "fetched_at": now,
+                        "next_charge_at": d["next_charge_at"],
+                        "plan_ending_at": d["plan_ending_at"],
+                        "status": d["status"],
+                    });
+                }
+            }
             accounts.insert(org.clone(), entry);
         }
         let mut cache = json!({"updated_at": now, "errors": errors, "accounts": accounts});
@@ -158,6 +171,17 @@ impl Refresher {
             append_history(&history);
         }
         (cache, changed)
+    }
+}
+
+/// The charge date changes rarely: ask again every 6 hours, or once it has passed.
+fn billing_stale(b: &Value) -> bool {
+    let at = |k: &str| b[k].as_str().and_then(|t| chrono::DateTime::parse_from_rfc3339(t).ok());
+    let now = chrono::Utc::now();
+    match (at("fetched_at"), at("next_charge_at")) {
+        (Some(f), Some(n)) => now - f.to_utc() > chrono::Duration::hours(6) || n.to_utc() <= now,
+        (Some(f), None) => now - f.to_utc() > chrono::Duration::hours(6),
+        _ => true,
     }
 }
 

@@ -19,6 +19,14 @@ hmac = "0.12"
 sha1 = "0.10"
 sha2 = "0.10"
 fontdue = "0.9"
+slint = { version = "1.19", default-features = false, features = ["std", "compat-1-2", "renderer-software"] }
+smithay-client-toolkit = { version = "0.21", default-features = false, features = ["calloop", "xkbcommon"] }
+wayland-protocols = { version = "0.32", features = ["client", "staging"] }
+calloop = "0.14"
+calloop-wayland-source = "0.4"
+
+[build-dependencies]
+slint-build = "1.19"
 
 [profile.release]
 opt-level = "s"

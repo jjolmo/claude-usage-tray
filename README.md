@@ -46,7 +46,7 @@ sudo pacman -S libappindicator-gtk3
 
 On Linux there is also a native build in `native/` (Rust). It does everything the Python
 tray does on Linux: it reads the Claude Desktop profiles, fetches every account, writes the
-cache the usage guard reads, and shows the same icon, tooltip and menu. It uses about 13 MB
+cache the usage guard reads, and shows the same icon, with the daily budget in the tooltip and in a panel that opens on click. It uses about 22 MB
 of RAM, where the Python tray with PyQt uses about 90 MB. The settings window is still the
 Python one: the native tray starts it when you pick **Settings...** and it exits when you
 close it.
@@ -115,13 +115,17 @@ You can also change the **refresh interval** (1–60 minutes) from Settings.
 
 ## Daily budget
 
-With the Claude Code usage guard installed (`~/.claude/hooks/usage-guard.py`), the first
-line is today's budget. When earlier days left part of their share unspent, the bar starts
-with that leftover in green, then a `│`, then today's own share in grey. What you spend
-fills it from the left. While the fill is still inside the green part the percentage is
-negative: `Today −40% · still on leftover` means you are still spending yesterday's
-leftover and have 40% of a day's share of it left. It reaches 0% where today's share
-starts and 100% where the guard stops for the day.
+With the Claude Code usage guard installed (`~/.claude/hooks/usage-guard.py`), the native
+Linux tray says how much of today's budget is left, in days of quota (one day is the guard's
+daily share). Hovering the icon shows it in the tooltip; clicking opens a small panel:
+
+- the days left today, in green when part of it is extra;
+- a bar of what is used (blue), the extra (green) and your own day (grey);
+- each account's week, with a dot when it is in use.
+
+The extra is spare room: the guard lets you spend it today because your accounts can still
+cover the daily share on every day after, drawing first on the one that resets soonest. When the budget is gone the panel says until when the
+guard stops Claude Code.
 
 ## Platform notes
 

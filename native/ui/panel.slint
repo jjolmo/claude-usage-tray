@@ -1,0 +1,138 @@
+// The popup panel: how much is left today, in days of quota, and each account's week.
+
+export struct Seg { grow: float, color: color, text: color, label: string, val: string }
+export struct Acc { name: string, active: bool, pct: float, pct-text: string, day: string, charge: string }
+
+global Pal {
+    out property <color> bg: #232629;
+    out property <color> line: #3a3f44;
+    out property <color> text: #eff0f1;
+    out property <color> muted: #a1a9b1;
+    out property <color> hover: #31363b;
+}
+
+component IconButton inherits Rectangle {
+    in property <string> commands;
+    in property <bool> fill-dots;
+    callback clicked;
+    width: 30px;
+    height: 30px;
+    border-radius: 6px;
+    background: ta.has-hover ? Pal.hover : transparent;
+    Path {
+        width: 16px;
+        height: 16px;
+        viewbox-width: 16;
+        viewbox-height: 16;
+        commands: root.commands;
+        stroke: ta.has-hover ? Pal.text : Pal.muted;
+        stroke-width: 1.5px;
+    }
+    ta := TouchArea { clicked => { root.clicked(); } }
+}
+
+export component Panel inherits Window {
+    in property <string> hero: "…";
+    in property <string> hero-sub;
+    in property <color> hero-color: Pal.text;
+    in property <[Seg]> segs;
+    in property <[Acc]> accounts;
+    // Repeaters are built lazily, so the accounts' height is worked out from the rows.
+    property <length> accounts-height: 22px + accounts.length * 20px + max(0, accounts.length - 1) * 8px;
+    out property <length> content-height: top.preferred-height + 1px + accounts-height;
+    callback refresh();
+    callback open-web();
+    callback settings();
+
+    no-frame: true;
+    background: transparent;
+    width: 280px;
+    height: content-height;
+    default-font-size: 12px;
+
+    Rectangle {
+        background: Pal.bg;
+        border-color: Pal.line;
+        border-width: 1px;
+        border-radius: 10px;
+
+        VerticalLayout {
+            alignment: start;
+            top := VerticalLayout {
+                padding-left: 14px;
+                padding-right: 10px;
+                padding-top: 12px;
+                padding-bottom: 14px;
+                spacing: 8px;
+                HorizontalLayout {
+                    VerticalLayout {
+                        spacing: 3px;
+                        alignment: center;
+                        Text { text: root.hero; color: root.hero-color; font-size: 26px; font-weight: 700; }
+                        Text { text: root.hero-sub; color: Pal.muted; }
+                    }
+                    Rectangle { horizontal-stretch: 1; }
+                    HorizontalLayout {
+                        spacing: 2px;
+                        alignment: start;
+                        IconButton { commands: "M13 8a5 5 0 1 1-1.5-3.6M13 2.5v3h-3"; clicked => { root.refresh(); } }
+                        IconButton { commands: "M9 3h4v4M13 3L7.5 8.5M11 9.5V13H3V5h3.5"; clicked => { root.open-web(); } }
+                        IconButton { commands: "M3 4.5h10M3 11.5h10M7.6 4.5a1.6 1.6 0 1 1-3.2 0a1.6 1.6 0 1 1 3.2 0M11.6 11.5a1.6 1.6 0 1 1-3.2 0a1.6 1.6 0 1 1 3.2 0"; clicked => { root.settings(); } }
+                    }
+                }
+                HorizontalLayout {
+                    height: 8px;
+                    padding-right: 4px;
+                    spacing: 2px;
+                    for s in root.segs: Rectangle { horizontal-stretch: s.grow; background: s.color; border-radius: 2px; }
+                }
+                HorizontalLayout {
+                    height: 16px;
+                    spacing: 10px;
+                    for s in root.segs: HorizontalLayout {
+                        spacing: 3px;
+                        Text { text: s.val; color: s.text; font-weight: 700; }
+                        Text { text: s.label; color: Pal.muted; }
+                    }
+                    Rectangle { horizontal-stretch: 1; }
+                }
+            }
+            Rectangle { height: 1px; background: Pal.line; }
+            VerticalLayout {
+                height: root.accounts-height;
+                padding-left: 14px;
+                padding-right: 14px;
+                padding-top: 10px;
+                padding-bottom: 12px;
+                spacing: 8px;
+                for a in root.accounts: HorizontalLayout {
+                    height: 20px;
+                    spacing: 8px;
+                    alignment: stretch;
+                    Rectangle {
+                        width: 6px;
+                        Rectangle { width: 6px; height: 6px; border-radius: 3px; background: a.active ? #4fc27f : #4d5359; }
+                    }
+                    Text { width: 64px; text: a.name; color: Pal.text; font-weight: 600; vertical-alignment: center; overflow: elide; }
+                    Rectangle {
+                        horizontal-stretch: 1;
+                        Rectangle {
+                            height: 4px;
+                            border-radius: 2px;
+                            background: Pal.line;
+                            Rectangle { x: 0; width: parent.width * clamp(a.pct / 100, 0, 1); height: 4px; border-radius: 2px; background: #f6a94a; }
+                        }
+                    }
+                    HorizontalLayout {
+                        width: 104px;
+                        alignment: end;
+                        spacing: 4px;
+                        Text { text: a.pct-text; color: Pal.text; font-weight: 600; vertical-alignment: center; }
+                        Text { text: a.day; color: Pal.muted; vertical-alignment: center; }
+                        Text { text: a.charge; color: #da8a93; vertical-alignment: center; min-width: 26px; horizontal-alignment: right; }
+                    }
+                }
+            }
+        }
+    }
+}

@@ -72,6 +72,11 @@ impl Api {
             .ok_or_else(|| ApiError::Other("Could not detect organization ID from your account.".into()))
     }
 
+    /// Subscription details: `next_charge_at`, `status`, `billing_interval`…
+    pub fn subscription(&self, cookie: &str, org: &str) -> Result<Value, ApiError> {
+        self.get(&format!("https://claude.ai/api/organizations/{org}/subscription_details"), cookie)
+    }
+
     pub fn usage(&self, cookie: &str, org: &str) -> Result<Value, ApiError> {
         self.get(&format!("https://claude.ai/api/organizations/{org}/usage"), cookie)
     }
