@@ -6,7 +6,7 @@ cd "$(dirname "$0")"
 REPO="$PWD"
 [ -x .venv/bin/python ] || { python3 -m venv .venv && .venv/bin/pip install -q -r requirements.txt; }
 # BoringSSL's bindings need the C headers that ship with GCC.
-GI=$(ls -d /usr/lib/gcc/x86_64-linux-gnu/*/include 2>/dev/null | tail -1 || true)
+GI=$(ls -d /usr/lib/gcc/*/*/include 2>/dev/null | tail -1 || true)
 (cd native && BINDGEN_EXTRA_CLANG_ARGS="${GI:+-I$GI}" cargo build --release)
 BIN="$HOME/.local/bin"
 mkdir -p "$BIN" "$HOME/.config/autostart"
